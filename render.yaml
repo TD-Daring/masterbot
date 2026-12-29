@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: spyro-master-controller
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: MASTER_API_SECRET
+        sync: false
+      - key: STORE_BOT_CHAT_ID
+        sync: false
