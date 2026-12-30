@@ -523,7 +523,48 @@ def _help_text() -> str:
         "<i>Messages auto-delete after 40s. Dashboard stays pinned.</i>"
     )
 
+@bot.message_handler(commands=["repin"])
+def handle_repin(message):
+    if not _is_admin(message.from_user.id):
+        return
+    _schedule_delete(message.chat.id, message.message_id, AUTO_DELETE_SEC)
+    _update_live_dashboard(chat_id=message.chat.id, force_new=True)
 
+
+@bot.message_handler(commands=["start"])
+def handle_start(message):
+    if not _is_admin(message.from_user.id):
+        return
+    _schedule_delete(message.chat.id, message.message_id, AUTO_DELETE_SEC)
+
+    with _DB_LOCK:
+        db = _load_db()
+        already_started = db.get("started_once", False)
+        for info in db.get("bots", {}).values():
+            info["desired_status"] = "running"
+            info["status"] = "running"
+            info["retry_count"] = 0
+            info["retry_window_start"] = 0
+            info["cooldown_stage"] = 0
+            info["resume_at"] = 0
+        db["started_once"] = True
+        _save_db(db)
+
+    if not already_started:
+        _update_live_dashboard(chat_id=message.chat.id, force_new=True)
+        _send_temp(
+            message.chat.id,
+            "🟢 <b>Master System Started!</b>\n"
+            "All connected worker bots are set to <b>ON</b> and the live dashboard has been pinned.\n"
+            "Use <code>/help</code> anytime to view commands."
+        )
+    else:
+        _update_live_dashboard(chat_id=message.chat.id, force_new=True)
+        _send_temp(
+            message.chat.id,
+            "ℹ️ <b>System is already initialized.</b> Dashboard refreshed & re-pinned. Use <code>/help</code> for commands."
+        )
+        
 @bot.message_handler(commands=["start"])
 def handle_start(message):
     if not _is_admin(message.from_user.id):
